@@ -1,3 +1,14 @@
+import socket
+def _get_server_base_url():
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.connect(("8.8.8.8", 80))
+        ip = s.getsockname()[0]
+        s.close()
+        return f"http://{ip}"
+    except Exception:
+        return "http://127.0.0.1"
+
 import os
 import uuid
 import qrcode
@@ -16,11 +27,11 @@ BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__fil
 QR_DIR = os.path.join(BASE_DIR, "static", "qrcodes")
 os.makedirs(QR_DIR, exist_ok=True)
 
-FRONTEND_ORDER_URL = os.getenv("FRONTEND_URL", "http://192.168.100.26")
+FRONTEND_ORDER_URL = os.getenv("FRONTEND_URL") or _get_server_base_url()
 
 
 def generate_qr_image(table_number: str, token: str) -> str:
-    order_link = f"{FRONTEND_ORDER_URL}/order?token={token}"
+    order_link = f"{(os.getenv('FRONTEND_URL') or _get_server_base_url())}/order?token={token}"
     qr = qrcode.QRCode(
         version=1,
         error_correction=qrcode.constants.ERROR_CORRECT_M,
@@ -95,7 +106,7 @@ def get_all_tables(db: Session = Depends(get_db)):
             "capacity": t.capacity or 4,
             "qr_code_token": t.qr_code_token,
             "qr_image_url": t.qr_image_url or "",
-            "order_url": f"{FRONTEND_ORDER_URL}/order?token={t.qr_code_token}",
+            "order_url": f"{(os.getenv('FRONTEND_URL') or _get_server_base_url())}/order?token={t.qr_code_token}",
             "status": (t.status or "available").lower(),
             "merged_into_table": merged_into_table,
             "created_at": t.created_at.strftime("%d/%m/%Y") if t.created_at else "-",

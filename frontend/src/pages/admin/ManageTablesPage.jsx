@@ -1,3 +1,4 @@
+import { QRCodeCanvas } from "qrcode.react";
 const copyTextSafe = (txt) => {
   if (navigator.clipboard && window.isSecureContext) {
     navigator.clipboard.writeText(txt);
@@ -35,6 +36,13 @@ const STATUS_CONFIG = {
     label: 'Đã đặt trước',
     badgeClass: 'bg-secondary-subtle text-secondary border border-secondary-subtle',
   },
+};
+
+
+const getDynamicOrderUrl = (t) => {
+  if (!t) return "";
+  const token = t.qr_code_token || t.qr_token || "";
+  return token ? `${window.location.origin}/order?token=${token}` : (t.order_url || "");
 };
 
 export default function ManageTablesPage() {
@@ -98,7 +106,7 @@ export default function ManageTablesPage() {
   };
 
   const handleCopyLink = (table) => {
-    copyTextSafe(table.order_url);
+    copyTextSafe(getDynamicOrderUrl(table));
     setCopiedId(table.id);
     setTimeout(() => setCopiedId(null), 2000);
   };
@@ -526,7 +534,7 @@ export default function ManageTablesPage() {
 
                             {/* Ảnh Mã QR */}
                             <div onClick={() => setSelectedQrTable(t)} style={{ cursor: 'pointer' }} className="my-2 p-2 bg-light rounded-3 border text-center transition-all hover-shadow" title="Bấm để phóng to">
-                              <img src={getQrUrl(t.qr_image_url)} alt={`QR ${t.table_number}`} className="rounded" style={{ width: '125px', height: '125px', objectFit: 'contain' }} />
+                              <QRCodeCanvas value={getDynamicOrderUrl(t)} size={125} level="M" includeMargin={true} />
                               <div className="text-primary fw-semibold mt-1" style={{ fontSize: '11px' }}>Bấm phóng to / In QR</div>
                             </div>
 
@@ -565,12 +573,12 @@ export default function ManageTablesPage() {
               </div>
               <div className="modal-body text-center p-4">
                 <div className="p-3 bg-light rounded-4 border d-inline-block mb-3 shadow-sm">
-                  <img src={getQrUrl(selectedQrTable.qr_image_url)} alt="QR Code" style={{ width: '230px', height: '230px' }} />
+                  <QRCodeCanvas id={`qr-modal-canvas-${selectedQrTable.id}`} value={getDynamicOrderUrl(selectedQrTable)} size={220} level="H" includeMargin={true} />
                 </div>
                 
                 <div className="small text-muted mb-2 text-break bg-light p-2 rounded border text-start">
                   <div className="fw-bold text-dark mb-1">Link gọi món:</div>
-                  {selectedQrTable.order_url}
+                  {getDynamicOrderUrl(selectedQrTable)}
                 </div>
 
                 <div className="small text-muted mb-4 text-break bg-warning bg-opacity-10 p-2 rounded border border-warning text-start">
@@ -591,7 +599,7 @@ export default function ManageTablesPage() {
                   <button onClick={() => handlePrintQrCard(selectedQrTable)} className="btn btn-outline-primary btn-sm d-flex align-items-center gap-1 px-3">
                     <Printer size={15} /> In thẻ
                   </button>
-                  <a href={selectedQrTable.order_url} target="_blank" rel="noreferrer" className="btn btn-outline-secondary btn-sm d-flex align-items-center gap-1 px-3">
+                  <a href={getDynamicOrderUrl(selectedQrTable)} target="_blank" rel="noreferrer" className="btn btn-outline-secondary btn-sm d-flex align-items-center gap-1 px-3">
                     <ExternalLink size={15} /> Mở Link
                   </a>
                   <button onClick={() => handleRegenerateQr(selectedQrTable.id)} className="btn btn-outline-warning btn-sm d-flex align-items-center gap-1 px-3 text-dark">
